@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pessoas</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2c3e50">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f0f2f5;color:#2c3e50;font-size:15px}
+header{background:#2c3e50;color:white;padding:16px 20px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:10;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+header h1{font-size:1.1rem;font-weight:600}
+a.back{color:white;text-decoration:none;font-size:1.3rem}
+.container{max-width:600px;margin:0 auto;padding:16px}
+.card{background:white;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.08);margin-bottom:16px;overflow:hidden}
+.card h2{font-size:.9rem;font-weight:700;padding:14px 16px;border-bottom:1px solid #ecf0f1;color:#95a5a6;text-transform:uppercase;letter-spacing:.5px}
+.pessoa-item{display:flex;align-items:center;padding:14px 16px;border-bottom:1px solid #ecf0f1;gap:12px}
+.pessoa-item:last-child{border-bottom:none}
+.pessoa-emoji{font-size:1.5rem;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.pessoa-info{flex:1}
+.pessoa-info .nome{font-weight:600}
+.pessoa-info .chave{font-size:.75rem;color:#95a5a6}
+.btn-del{background:none;border:none;color:#ccc;cursor:pointer;font-size:1.1rem;padding:6px;border-radius:6px}
+.btn-del:active{color:#e74c3c;background:#fdecea}
+.form-nova{padding:16px}
+.form-group{margin-bottom:12px}
+.form-group label{display:block;font-size:.75rem;color:#95a5a6;font-weight:500;margin-bottom:4px}
+.form-group input,.form-group select{width:100%;border:1.5px solid #ddd;border-radius:8px;padding:10px 12px;font-size:.9rem;outline:none}
+.form-group input:focus{border-color:#27ae60}
+.form-row{display:flex;gap:10px}
+.form-row .form-group{flex:1}
+.btn-submit{background:#27ae60;color:white;border:none;border-radius:8px;padding:12px;font-size:.95rem;font-weight:600;cursor:pointer;width:100%}
+.btn-submit:active{background:#219a52}
+.cores{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.cor-btn{width:28px;height:28px;border-radius:50%;border:2px solid transparent;cursor:pointer;transition:.15s}
+.cor-btn.ativa{border-color:#2c3e50;transform:scale(1.2)}
+.aviso{font-size:.8rem;color:#e67e22;background:#fffbf0;border:1px solid #f0e6c0;border-radius:8px;padding:10px 12px;margin-bottom:16px}
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="index.html">&#8592;</a>
+  <h1>⚙️ Gerenciar Pessoas</h1>
+</header>
+<div class="container">
+  <div class="aviso">⚠️ Pessoas são usadas como categorias de gastos no cartão. Gabriela e Ulysses são fixos e não aparecem aqui.</div>
+  <div class="card" id="lista-pessoas"><h2>Pessoas dinâmicas</h2></div>
+  <div class="card">
+    <h2>Adicionar pessoa</h2>
+    <div class="form-nova">
+      <div class="form-row">
+        <div class="form-group"><label>Nome</label><input type="text" id="nome" placeholder="Ex: João"></div>
+        <div class="form-group"><label>Emoji</label><input type="text" id="emoji" placeholder="👤" maxlength="2" style="width:70px;text-align:center;font-size:1.4rem"></div>
+      </div>
+      <div class="form-group">
+        <label>Cor</label>
+        <div class="cores" id="cores"></div>
+        <input type="hidden" id="cor-sel" value="#16a085">
+      </div>
+      <button class="btn-submit" onclick="adicionarPessoa()">Adicionar</button>
+    </div>
+  </div>
+</div>
+<script src="db.js"></script>
+<script>
+function renderizar() {
+  const pessoas = DB.getPessoas();
+  const lista = document.getElementById('lista-pessoas');
+  if (pessoas.length === 0) {
+    lista.innerHTML = '<h2>Pessoas dinâmicas</h2><div style="padding:16px;color:#95a5a6;font-size:.9rem">Nenhuma pessoa adicionada ainda.</div>';
+  } else {
+    lista.innerHTML = '<h2>Pessoas dinâmicas</h2>' + pessoas.map(p => `
+      <div class="pessoa-item">
+        <div class="pessoa-emoji" style="background:${p.cor}20">${p.emoji}</div>
+        <div class="pessoa-info">
+          <div class="nome">${p.nome}</div>
+          <div class="chave">chave: ${p.chave}</div>
+        </div>
+        <button class="btn-del" onclick="excluirPessoa(${p.id})">✕</button>
+      </div>`).join('');
+  }
+
+  const coresEl = document.getElementById('cores');
+  const corSel = document.getElementById('cor-sel').value;
+  coresEl.innerHTML = DB.CORES.map(c =>
+    `<div class="cor-btn ${c===corSel?'ativa':''}" style="background:${c}" onclick="selecionarCor('${c}')"></div>`
+  ).join('');
+}
+
+function selecionarCor(cor) {
+  document.getElementById('cor-sel').value = cor;
+  document.querySelectorAll('.cor-btn').forEach(b => b.classList.toggle('ativa', b.style.background === cor));
+}
+
+function adicionarPessoa() {
+  const nome = document.getElementById('nome').value.trim();
+  const emoji = document.getElementById('emoji').value.trim() || '👤';
+  const cor = document.getElementById('cor-sel').value;
+  if (!nome) return alert('Informe o nome.');
+  DB.addPessoa({ nome, emoji, cor });
+  document.getElementById('nome').value = '';
+  document.getElementById('emoji').value = '';
+  renderizar();
+}
+
+function excluirPessoa(id) {
+  if (!confirm('Excluir esta pessoa? Os gastos cadastrados dela não serão removidos.')) return;
+  DB.deletePessoa(id);
+  renderizar();
+}
+
+document.addEventListener('DOMContentLoaded', renderizar);
+</script>
+</body>
+</html>
